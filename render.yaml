@@ -1,0 +1,24 @@
+# Render cron job (Greenhouse team account).
+# The truck data itself is refreshed hourly by Claude reading the request form and
+# Vivek's mailbox (see pipeline/REFRESH.md); it writes straight into Supabase.
+# This job checks that refresh is still happening, logs a problem to sync_log if it is
+# not (the board then shows "Auto-refresh not working"), and trims old log rows.
+services:
+  - type: cron
+    name: warehouse-logistics-health
+    runtime: python
+    plan: starter
+    schedule: "20 * * * *"          # every hour at :20 (UTC); the job itself skips nights
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m sync.health_check
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: APP_TIMEZONE
+        value: America/Toronto
+      - key: STALE_AFTER_MINUTES
+        value: "120"
+      - key: ACTIVE_HOURS
+        value: "6-21"

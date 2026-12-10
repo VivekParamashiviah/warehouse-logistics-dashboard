@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse &amp; Logistics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a dock board the receiving team trusts at 7am, calm and exact
+   IDEA the printed dock schedule pinned by the receiving door, times hanging large, each truck a ticket you tick off
+   PICTURE today's two lanes of trucks (in / out) with big times and a progress strip of loads left
+   COLOUR cream ground, Greenhouse green ink and header band, green-200 hairlines, chlorophyll for the one "left today" mark, clay/amber only for problems
+   TYPE Nunito light display + Nunito body (Chapeau/Pangea fallbacks), DM Mono for every number, SKU and time
+   LAYOUT green header band with tabs; laptop: two lanes side by side; phone: lanes stacked, inbound first */
+:root{color-scheme:light dark;
+--bg:light-dark(#FCF8ED,#171d14);--ink:light-dark(#43523B,#F3EFE2);--soft:light-dark(#6b7a62,#b9c2ae);
+--line:light-dark(#CED6C4,#35412f);--card:light-dark(#fffdf6,#1f271b);--band:light-dark(#43523B,#26301f);--bandink:#FCF8ED;
+--hi:#BBFF5C;--hiink:#2E5628;--clay:light-dark(#A8452C,#e08a70);--amber:light-dark(#8a5d14,#e2b25e);--amberbg:light-dark(#f6ead2,#3a2f19);
+--claybg:light-dark(#f5e1da,#3b221b);--sage:light-dark(#e6ecdc,#29331f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 'Pangea','Nunito',system-ui,sans-serif;overflow-x:clip}
+.mono,.t,.chip,.num{font-family:'Chapeau Mono','DM Mono',ui-monospace,monospace}
+header{background:var(--band);color:var(--bandink);padding:18px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
+h1{font:300 clamp(28px,4vw,40px)/1.05 'Chapeau','Nunito',sans-serif;letter-spacing:-.02em;margin:0}
+.fresh{font-size:14px;opacity:.85}.who{font-size:14px;color:#FCF8ED;opacity:.92}.who a{color:inherit;font-weight:700}.warnlink{color:#F2C36B;font-weight:700}
+.hr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.rights{border:1px solid color-mix(in srgb,var(--bandink) 50%,transparent)!important;color:var(--bandink);border-radius:10px!important;padding:8px 14px;min-height:36px;font:600 14px Nunito,sans-serif;cursor:pointer}.rights{background:var(--bg)!important;color:var(--ink)!important}.rights:hover{filter:brightness(.96)}.role{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--bandink) 40%,transparent);color:var(--bandink)}
+.ro [data-done],.ro [data-undo],.ro [data-edit],.ro [data-del],.ro [data-restore]{display:none!important}.ro input[data-chk],.ro input[data-lot],.ro input[data-fu]{pointer-events:none;opacity:.55}
+.rl{list-style:none;margin:8px 0 0;padding:0;max-height:240px;overflow:auto}.rl li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.rl small{display:block;color:var(--soft)}.rl button{border:1px solid var(--line)!important;border-radius:8px!important;padding:6px 12px;min-height:34px;background:var(--card)!important;cursor:pointer}
+.fresh b{font-weight:600}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav a{flex:none;color:var(--bandink);text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap;opacity:.8}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:20px max(4vw,16px) 48px;max-width:1320px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:18px}
+button,.btn,select,input{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.done{background:var(--sage)}
+input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+.day{font:300 clamp(22px,3vw,30px)/1.1 'Chapeau','Nunito',sans-serif;margin:0 6px}
+.left{display:flex;align-items:center;gap:12px;margin-left:auto}
+.pill{background:var(--hi);color:var(--hiink);border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap}
+.prog{height:8px;width:160px;background:var(--line);border-radius:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ink)}
+.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.lane h2,.sec h2{font:600 19px/1.2 'Chapeau','Nunito',sans-serif;margin:0 0 10px;display:flex;gap:8px;align-items:baseline}
+.lane h2 span,.sec h2 span{font-weight:400;color:var(--soft);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px}
+.card.isdone{opacity:.62}
+.card.isdone .t{text-decoration:line-through}
+.t{font-size:22px;font-weight:500;white-space:nowrap;line-height:1.1}
+.tl{font-size:12px;color:var(--soft);white-space:nowrap}
+.route{font-weight:700;font-size:17px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.chip.x{text-decoration:line-through;color:var(--clay);border-color:var(--clay)}
+.chip.ok{background:var(--sage);border-color:transparent}
+.chip.warn{background:var(--amberbg);color:var(--amber);border-color:transparent;font-family:inherit}
+.chip.temp{font-family:inherit;font-weight:600}
+.flag.red{background:#F6DDD5;color:var(--clay,#A8452C);font-weight:700;display:flex;align-items:center;gap:8px;justify-content:space-between}.flag.red button,.lchip button{border:0;background:transparent;color:inherit;font:700 15px Nunito,sans-serif;padding:0 4px;min-height:0;cursor:pointer}
+.lchip{display:inline-flex;align-items:center;gap:2px;background:#F6DDD5;color:var(--clay,#A8452C);font-weight:700;border-radius:999px;padding:2px 8px;font-size:13px;white-space:nowrap;margin-right:6px}
+.flag{grid-column:1/-1;background:var(--amberbg);color:var(--amber);border-radius:8px;padding:6px 10px;font-size:14px;margin-top:6px}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.who{font-size:13px;color:var(--soft);align-self:center}
+details.items{grid-column:1/-1;margin-top:8px}
+details.items summary{cursor:pointer;font-weight:600;min-height:32px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:13px}
+td.n{text-align:right;white-space:nowrap}
+td input{min-height:36px;width:9em;font-size:15px}
+td input[type=checkbox]{width:22px;height:22px;min-height:0}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:22px;color:var(--soft);text-align:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cal div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:96px;padding:6px 8px;font-size:13px}
+.cal .hd{min-height:0;font-weight:600;color:var(--soft);background:var(--sage)}
+.cal button.dc{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;width:100%;height:100%;box-sizing:border-box}
+.cal>div:not(.hd){display:flex}
+.cal .dn{font-family:'DM Mono',monospace;font-weight:500;font-size:14px}
+.cal .out-m{opacity:.4}
+.cal .td .dn{background:var(--hi);color:var(--hiink);border-radius:6px;padding:0 5px}
+.cal .ln{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .ln b{font-family:'DM Mono',monospace}
+.calbar{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.calbar h2{font:300 26px/1.1 'Chapeau','Nunito',sans-serif;margin:0;flex:1}
+.notes{grid-column:1/-1;margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--soft)}
+.dgroup{margin:22px 0 6px;font:600 17px 'Chapeau','Nunito',sans-serif;border-bottom:2px solid var(--ink);padding-bottom:4px;display:flex;justify-content:space-between;gap:12px}
+.dgroup span{font-weight:400;color:var(--soft);font-size:14px}
+.mv td.t{font-size:16px}
+.ap{display:flex;flex-direction:column;gap:2px}.ap .tm{font:500 16px 'DM Mono',monospace}.ap .sub{font-size:12px;color:var(--soft)}.ap .chips{display:flex;flex-wrap:wrap;gap:4px;max-width:220px}
+.tpb{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:8px}.ro .tpb{display:none}
+#tp{position:fixed;z-index:60;background:var(--card,#fff);border:1px solid var(--line,#CED6C4);border-radius:12px;padding:12px;width:300px;box-shadow:0 8px 24px rgba(0,0,0,.18)}#tp[hidden]{display:none}
+#tp h4{margin:2px 0 6px;font:600 13px Nunito,sans-serif;color:var(--soft)}#tp .g{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px}#tp .g button{padding:6px 0;font:500 14px 'DM Mono',monospace;border-radius:6px;min-height:0}#tp .g button[aria-pressed=true]{background:var(--ink,#43523B);color:var(--bg,#FCF8ED)}#tp .row{display:flex;gap:6px;justify-content:space-between;align-items:center}#tp .row b{font:500 20px 'DM Mono',monospace}
+.arrv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;grid-column:1/-1;margin-top:8px;font-size:14px}.arrv .nap span{color:var(--soft)}
+.rpt h2{font:300 26px/1.1 'Chapeau','Nunito',sans-serif;margin:26px 0 4px}.rpt .sumt td,.rpt .sumt th{white-space:nowrap}.rpt .late{color:var(--clay,#A8452C);font-weight:700}.rpt .okc{color:#2E5628;font-weight:700}.rpt .ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:6px}.rpt .ctrl label{display:flex;flex-direction:column;font-size:13px;gap:4px}
+.nap{display:flex;align-items:center;gap:6px}.nap input{width:74px;font:500 16px 'DM Mono',monospace;padding:4px 6px;border:1px solid var(--line,#CED6C4);border-radius:8px;background:var(--card,#fff);color:inherit}.nap input:invalid{border-color:var(--clay,#A8452C)}.ro .nap input{pointer-events:none;opacity:.6}
+.one td,.one th{white-space:nowrap;vertical-align:middle}.dl td.wrap{white-space:normal;min-width:240px;font-size:13px}.dl .t{font-size:15px}.dl td{white-space:normal}.dl td.mono,.dl td:first-child{white-space:nowrap}.dl tr.fu td{opacity:.6}.dl tr.fu td:first-child{opacity:1}.fuc{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}.fuc input{width:22px;height:22px;accent-color:var(--green,#43523B)}.fuc .who{font-size:12px;color:var(--soft)}
+.amz>td{background:color-mix(in srgb,#BBFF5C 24%,var(--bg))}.amz>td:first-child{box-shadow:inset 4px 0 0 #2E5628}.chip.amzc{background:#BBFF5C;color:#2E5628;font-weight:800;border-color:#2E5628;letter-spacing:.02em}.card.amz{border:2px solid #2E5628;background:color-mix(in srgb,#BBFF5C 14%,var(--card))}
+.one .tk{font-family:Nunito,sans-serif;font-size:12px;color:var(--soft);margin-left:6px}.one .dir{display:inline-block;min-width:30px;font-size:12px;color:var(--soft)}
+.dir{font-weight:700;white-space:nowrap}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.ok-s{color:var(--hiink);background:var(--hi);border-radius:6px;padding:1px 7px;font-weight:700}
+.bad-s{color:var(--clay);font-weight:700}
+.note{color:var(--soft);font-size:14px}
+.dlg{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 45%,transparent);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.on{display:flex}
+.eg{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.eg label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.eg input,.eg select{font:15px Nunito,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:40px}@media(max-width:520px){.eg{grid-template-columns:1fr}}
+.rowact,.dl td.rowact{white-space:nowrap;text-align:right}.rowact button{min-width:36px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;margin-left:4px}.rowact button.x{color:var(--clay,#A8452C)}.chip.ed{background:var(--card);border:1px dashed var(--soft)}
+.dlg>div{background:var(--bg);border-radius:12px;padding:20px;max-width:460px;width:100%}
+.dlg textarea{width:100%;min-height:90px;font:16px inherit;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;z-index:10}
+[hidden]{display:none!important}
+@media(max-width:600px){nav a{padding:10px 12px}.cal div{min-height:64px;padding:4px}.cal .ln{font-size:11px}}
+@media(max-width:760px){.lanes{grid-template-columns:minmax(0,1fr)}.left{margin-left:0;width:100%}.prog{flex:1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);text-align:left}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .5s ease}}
+@media print{header nav,.bar button,.acts,.left .prog{display:none}body{background:#fff;color:#000}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Warehouse &amp; Logistics</h1>
+    <div class="hr"><div class="fresh" id="fresh">Loading the latest data…</div><span class="role" id="role" hidden></span><button class="rights" id="rightsbtn" hidden>User rights</button></div>
+  </div>
+  <nav aria-label="Views">
+    <a href="#today" id="nav-today">Today (Warehouse)</a>
+    <a href="#movements" id="nav-movements">Logistics movements</a>
+    <a href="#deliveries" id="nav-deliveries">Deliveries</a>
+    <a href="#refresh" id="nav-refresh">Refresh</a>
+    <a href="#deleted" id="nav-deleted">Deleted</a>
+    <a href="#reports" id="nav-reports" hidden>Reports</a>
+  </nav>
+</header>
+<main>
+  <section id="v-today">
+    <div class="bar">
+      <button id="prev" aria-label="Previous day">‹</button>
+      <span class="day" id="dayname"></span>
+      <button id="next" aria-label="Next day">›</button>
+      <button id="gotoday">Today</button>
+      <button id="printday">Print receiving sheets</button>
+      <input type="search" id="tq" placeholder="Search this day" aria-label="Search this day's trucks" style="width:200px">
+      <div class="left"><div class="prog" aria-hidden="true"><i id="progi" style="width:0"></i></div><span class="pill" id="leftpill">–</span></div>
+    </div>
+    <div class="lanes">
+      <div class="lane"><h2>Inbound to Nashua <span id="cin"></span></h2><div id="lane-in"></div></div>
+      <div class="lane"><h2>Outbound from Nashua <span id="cout"></span></h2><div id="lane-out"></div></div>
+    </div>
+  </section>
+
+  <section id="v-movements" hidden>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Location">
+        <button data-loc="all">All</button>
+        <button data-loc="nashua">Nashua</button>
+        <button data-loc="cantrina">Cantrina</button>
+        <button data-loc="bluedot">Blue Dot</button>
+      </div>
+      <div class="seg" role="group" aria-label="Direction" id="dirseg">
+        <button data-dir="both">In &amp; out</button>
+        <button data-dir="in">In</button>
+        <button data-dir="out">Out</button>
+      </div>
+      <div class="seg" role="group" aria-label="View">
+        <button data-mode="cal">Calendar</button>
+        <button data-mode="list">List</button>
+      </div>
+    </div>
+    <div class="bar">
+      <input type="search" id="mq" placeholder="Search TR, release, GHPO, GHSO, carrier, customer" aria-label="Search orders" style="flex:1 1 280px">
+      <span id="listdates"><button id="mprev" aria-label="Earlier dates">‹</button> <label>From <input type="date" id="mfrom"></label> <label>To <input type="date" id="mto"></label> <button id="mnext" aria-label="Later dates">›</button> <button id="mtoday">Today</button></span>
+    </div>
+    <div id="cal"></div>
+    <div id="mv"></div>
+  </section>
+
+  <section id="v-deliveries" hidden>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Show">
+        <button data-dshow="todo">To follow up</button>
+        <button data-dshow="done">Followed up</button>
+        <button data-dshow="all">All</button>
+      </div>
+      <div class="seg" role="group" aria-label="Ships from">
+        <button data-dloc="all">All</button>
+        <button data-dloc="nashua">Nashua</button>
+        <button data-dloc="bluedot">Blue Dot</button>
+      </div>
+      <div class="left"><span class="pill" id="dpill">–</span></div>
+    </div>
+    <div class="bar">
+      <input type="search" id="dq" placeholder="Search GHSO, TR, PO, FBA, customer, carrier" aria-label="Search deliveries" style="flex:1 1 280px">
+      <span><button id="dprev" aria-label="Earlier dates">‹</button> <label>Due from <input type="date" id="dfrom"></label> <label>To <input type="date" id="dto"></label> <button id="dnext" aria-label="Later dates">›</button> <button id="dtoday">This week</button></span>
+    </div>
+    <p class="note" style="margin:-6px 0 14px">Customer orders and Amazon TR shipments by delivery due date, taken from the Carrier Confirmations sent to carriers and from carrier emails. Check with the carrier that each one is good to deliver, then tick <b>Followed up</b>.</p>
+    <div id="dv"></div>
+  </section>
+  <section id="v-reports" hidden class="rpt">
+    <div class="ctrl">
+      <label>From<input type="date" id="rfrom"></label><label>To<input type="date" id="rto"></label>
+      <label>Late after (minutes)<input type="number" id="rgrace" min="0" max="240" value="30" style="width:90px"></label>
+      <button id="rprint">Print</button><button id="rcsv">Download for Excel</button>
+    </div>
+    <p class="note" style="margin:0">Only you see this tab. Arrival time = when the warehouse clicked <b>Truck arrived</b> (or <b>Mark received</b> if they skipped it), unless someone corrected it. Appointment = the Nashua delivery appointment when the truck arrived.</p>
+    <div id="rv"></div>
+  </section>
+  <section id="v-deleted" hidden>
+    <p class="note" style="margin:0 0 14px">Orders removed from the dashboard with ✕. They stay here so nothing is lost. Only Vivek (the owner) can remove or restore an order.</p>
+    <div id="delv"></div>
+  </section>
+  <section id="v-refresh" hidden>
+    <div class="sec">
+      <h2>Data status</h2>
+      <p id="rstat" class="note">Loading…</p>
+      <div class="acts" style="margin-top:0"><button class="primary" id="reload">Reload board</button></div>
+      <p class="note" id="autostat"></p>
+      <p class="note">The board updates itself every hour from 6 am to 8 pm Eastern. It reads the Owner Operator Logistics Request Form and the logistics emails in Vivek's mailbox (Cantrina, Blue Dot and carrier emails). "Reload board" pulls the latest saved data onto this screen straight away; it does not read new emails itself.</p>
+    </div>
+    <div class="sec"><h2>Needs review <span id="nrev"></span></h2><div id="review"></div></div>
+    <div class="sec"><h2>Recent changes <span>release numbers, times and carriers</span></h2><div id="changes"></div></div>
+    <div class="sec"><h2>Last 5 refresh runs</h2><div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Result</th><th>Trucks</th><th>What happened</th></tr></thead><tbody id="runs"></tbody></table></div></div>
+  </section>
+</main>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div>
+  <h2 id="dlgt" style="margin:0 0 6px;font:600 19px 'Nunito'">Mark complete</h2>
+  <p class="note" id="dlgs"></p>
+  <label for="dlgn">Note (optional): shortage, damage, late, temperature</label>
+  <textarea id="dlgn"></textarea>
+  <div class="acts"><button class="primary" id="dlgok">Save</button><button id="dlgx">Cancel</button></div>
+</div></div>
+<div class="dlg" id="edlg" role="dialog" aria-modal="true" aria-labelledby="edt"><div style="max-width:560px">
+  <h2 id="edt" style="margin:0 0 4px;font:600 19px 'Nunito'">Edit order</h2>
+  <p class="note" id="eds" style="margin:0 0 12px"></p>
+  <div class="eg">
+    <label>Carrier<select id="e_carrier"></select></label>
+    <label id="e_cother_l" hidden>New carrier name<input id="e_cother" placeholder="e.g. OOP, Customer pickup"></label>
+    <label>Customer / destination<input id="e_to"></label>
+    <label>Pickup date<input type="date" id="e_pickup_date"></label>
+    <label>Pickup time<input type="time" id="e_pickup_time"></label>
+    <label>Delivery due date<input type="date" id="e_delivery_date"></label>
+    <label>Delivery time<input type="time" id="e_delivery_time"></label>
+    <label>Appointment #<input id="e_appt_number"></label>
+    <label>Pallets<input id="e_pallets"></label>
+    <label style="grid-column:1/-1">Note<input id="e_mnote" placeholder="Shown on the order for the team"></label>
+  </div>
+  <p class="note" id="ewho" style="margin:10px 0 0"></p>
+  <div class="acts"><button class="primary" id="eok">Save</button><button id="ex">Cancel</button><button id="ereset" style="margin-left:auto">Undo my edits</button></div>
+</div></div>
+<div class="dlg" id="xdlg" role="dialog" aria-modal="true" aria-labelledby="xdt"><div>
+  <h2 id="xdt" style="margin:0 0 6px;font:600 19px 'Nunito'">Remove from dashboard</h2>
+  <p class="note" id="xds"></p>
+  <label for="xr">Reason (optional)</label>
+  <textarea id="xr" placeholder="e.g. duplicate, cancelled order, test entry"></textarea>
+  <p class="note">It moves to the Deleted tab, where you can restore it.</p>
+  <div class="acts"><button class="primary" id="xok">Remove</button><button id="xx">Cancel</button></div>
+</div></div>
+<div class="dlg" id="rdlg" role="dialog" aria-modal="true" aria-labelledby="rdt"><div style="max-width:560px">
+  <h2 id="rdt" style="margin:0 0 4px;font:600 19px 'Nunito'">User rights</h2>
+  <p class="note" style="margin:0 0 12px">Editors can mark trucks done, enter lot numbers, tick deliveries followed up and edit orders. Everyone else can only view. Only you can give rights, remove orders or restore them.</p>
+  <label for="rq" style="font-weight:600;font-size:13px">Add an editor: search by name or email</label>
+  <input type="search" id="rq" placeholder="e.g. Sean or sean@greenhouse.ca" style="width:100%;margin-top:4px" autocomplete="off">
+  <ul class="rl" id="rres"></ul>
+  <h3 style="margin:16px 0 0;font:600 15px Nunito">Editors</h3>
+  <ul class="rl" id="rlist"></ul>
+  <p class="note" style="margin-top:12px">People also need the dashboard shared with them as <b>Contributor</b> to save anything. Share as <b>Viewer</b> for view-only people.</p>
+  <div class="acts"><button class="primary" id="rx">Done</button></div>
+</div></div>
+<div id="tp" hidden role="dialog" aria-label="Pick a time"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/gh-runtime.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const nice=s=>pd(s).toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'});
+const short=s=>pd(s).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'});
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})};
+const mins=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/.exec(t||'');if(!m)return 9999;let h=+m[1]%12;if(m[3]==='PM')h+=12;return h*60+ +m[2]};
+const TODAY=iso(new Date());
+const S={loads:[],status:{},meta:{},day:TODAY,loc:'all',dir:'both',mode:'cal',month:TODAY.slice(0,7),from:TODAY,to:add(TODAY,7),q:'',tq:'',names:{},me:null,carriers:[],editors:{},canEdit:false,raw:[],edits:{},deleted:{},lateclear:{},owner:false,dshow:'todo',dloc:'all',dq:'',dfrom:add(TODAY,-2),dto:add(TODAY,7)};
+let db=null,user=null,dl=null;
+try{const v=JSON.parse(localStorage.getItem('whl-f')||'{}');['loc','dir','mode'].forEach(k=>{if(v[k])S[k]=v[k]})}catch(e){}
+
+/* where a truck shows up, and which date and time it shows */
+function views(l){
+  const v=[];
+  const inb=(site)=>({site,dir:'in',date:l.delivery_date||l.pickup_date,time:l.delivery_time&&l.delivery_time!=='TBC'?l.delivery_time:(l.pickup_time||'TBC'),tl:l.delivery_time&&l.delivery_time!=='TBC'?'Arrives':(l.pickup_time&&l.pickup_time!=='TBC'?'Leaves '+l.from:'Time')});
+  const out=(site)=>{const pk=l.pickup_time&&l.pickup_time!=='TBC';return {site,dir:'out',date:l.pickup_date||l.delivery_date,time:pk?l.pickup_time:(l.delivery_time||'TBC'),tl:pk||!l.delivery_time?'Pickup':'Delivery appt at '+(l.customer||l.to)}};
+  if(l.to_site==='nashua')v.push(inb('nashua'));
+  if(l.from_site==='nashua')v.push(out('nashua'));
+  if(l.to_site==='bluedot')v.push(inb('bluedot'));
+  if(l.from_site==='bluedot')v.push(out('bluedot'));
+  if(l.to_site==='cantrina')v.push(inb('cantrina'));
+  if(l.from_site==='cantrina')v.push(out('cantrina'));
+  if(!v.length)v.push({...out('other'),dir:'move'});
+  return v;
+}
+function chips(l){
+  const c=[];
+  (l.tr||[]).forEach(x=>c.push(`<span class="chip">${esc(x)}</span>`));
+  (l.ghpo||[]).forEach(x=>c.push(`<span class="chip">${esc(x)}</span>`));
+  (l.ghso||[]).forEach(x=>c.push(`<span class="chip">${esc(x)}</span>`));
+  (l.releases||[]).forEach(r=>c.push(`<span class="chip${r.status==='cancelled'?' x':''}" title="${esc(r.note||'Cantrina release (pickup #)')}">Rel ${esc(r.n)}</span>`));
+  if(l.pu_number)c.push(`<span class="chip">PU# ${esc(l.pu_number)}</span>`);
+  return c.join('');
+}
+/* the main order number for a truck: TR, else GHSO, else GHPO, else release */
+function orderNo(l){return [...(l.tr||[]),...(l.ghso||[]),...(l.ghpo||[])].join(', ')||((l.releases||[])[0]?'Rel '+l.releases[0].n:'—')}
+/* pickup numbers (Cantrina release, Blue Dot PU#), kept beside the appointment */
+function refs(l){const c=[];(l.releases||[]).forEach(r=>c.push(`<span class="chip${r.status==='cancelled'?' x':''}" title="${esc(r.note||'Cantrina release (pickup #)')}">Rel ${esc(r.n)}</span>`));if(l.pu_number)c.push(`<span class="chip">PU# ${esc(l.pu_number)}</span>`);return c.length?' '+c.join(' '):''}
+function appt(l){
+  if(l.appt_number)return `<span class="chip ok">Appt ${esc(l.appt_number)}</span>`;
+  const t=(l.pickup_time&&l.pickup_time!=='TBC')||(l.delivery_time&&l.delivery_time!=='TBC');
+  return t?`<span class="chip ok">Appt booked</span>`:`<span class="chip warn">No appointment yet</span>`;
+}
+/* 24 h helpers for appointments */
+const h24=t=>{if(!t||t==='TBC')return '';if(/^\d{1,2}:\d\d$/.test(t))return t.padStart(5,'0');return to24(t)};
+const plus2=(d,t)=>{const m=/^(\d\d):(\d\d)$/.exec(h24(t));if(!m)return null;let x=+m[1]*60+ +m[2]+120,dd=d;if(x>=1440){x-=1440;const n=new Date(d+'T12:00');n.setDate(n.getDate()+1);dd=iso(n)}return {date:dd,time:String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}};
+const isCN=l=>l.from_site==='cantrina'&&l.to_site==='nashua';
+/* Nashua receiving appointment for a Cantrina pickup: manual value, else pickup + 2 h */
+function nashuaAppt(l){const e=l._ed?.nashua_appt;if(e)return {date:l._ed.nashua_date||l.pickup_date,time:e,manual:true};const a=plus2(l.pickup_date,l.pickup_time);return a?{...a,manual:false}:null}
+function puCell(l){
+  const t=l.pickup_time&&l.pickup_time!=='TBC'?l.pickup_time:'';
+  const st=t?'':(l.pu_appt==='requested'?'<span class="chip warn">APPT requested</span>':'<span class="chip warn">No pickup appt yet</span>');
+  const ch=[];(l.releases||[]).filter(r=>r.status!=='cancelled').forEach(r=>ch.push(`<span class="chip" title="${esc(r.note||'Cantrina release (pickup #)')}">Rel ${esc(r.n)}</span>`));
+  if(l.pu_number)ch.push(`<span class="chip">PU# ${esc(l.pu_number)}</span>`);
+  if(l.pu_appt_no)ch.push(`<span class="chip ok">PU appt ${esc(l.pu_appt_no)}</span>`);
+  if(l.amazon)(l.other_ref||[]).filter(x=>/^FBA /.test(x)).forEach(x=>ch.push(`<span class="chip">${esc(x)}</span>`));
+  return `<div class="ap">${t?`<span class="tm">${esc(h24(t))}</span>`:st}${ch.length?`<span class="chips">${ch.join('')}</span>`:''}</div>`;
+}
+function delCell(l){
+  if(isCN(l)){
+    const a=nashuaAppt(l),v=a?a.time:'';
+    const day=a&&a.date!==l.pickup_date?' '+short(a.date):'';
+    const sub=!a?'Set when the pickup time is known (pickup + 2 h)':a.manual?`Nashua · set by ${esc(who(l._ed.by))}`:'Nashua · auto, pickup + 2 h';
+    const box=S.canEdit?`<input data-nappt="${esc(l.id)}" value="${esc(v)}" placeholder="HH:MM" inputmode="numeric" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" aria-label="Delivery appointment at Nashua, 24-hour clock" title="Type a 24-hour time, e.g. 14:30, or pick it from the clock. Clear it to go back to pickup + 2 h." data-clear="1"><button type="button" class="tpb" data-tp aria-label="Pick a time"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`:`<span class="tm">${esc(v||'TBC')}</span>`;
+    return `<div class="ap"><span class="nap">${box}${day?`<span class="sub">${esc(day)}</span>`:''}</span><span class="sub">${sub}</span></div>`;
+  }
+  const dt=l.delivery_time&&l.delivery_time!=='TBC'?l.delivery_time:'';
+  const day=l.delivery_date&&l.delivery_date!==l.pickup_date?short(l.delivery_date)+' ':'';
+  if(dt)return `<div class="ap"><span class="tm">${esc(day)}${esc(h24(dt))}</span>${l.appt_number?`<span class="chips"><span class="chip ok">Appt ${esc(l.appt_number)}</span></span>`:'<span class="sub">Booked</span>'}</div>`;
+  if(l.del_appt==='requested')return `<div class="ap"><span class="chip warn">APPT requested</span>${l.delivery_date?`<span class="sub">for ${esc(short(l.delivery_date))}</span>`:''}</div>`;
+  if(l.appt_number)return `<div class="ap"><span class="chips"><span class="chip ok">Appt ${esc(l.appt_number)}</span></span>${day?`<span class="sub">${esc(day)}</span>`:''}</div>`;
+  return `<div class="ap"><span class="chip warn">No delivery appt yet</span>${day?`<span class="sub">due ${esc(day)}</span>`:''}</div>`;
+}
+const isWarn=f=>/check date|duplicate|no cantrina release|not on the request form|short|missing|no stock|cancel/i.test(f);
+const temp=t=>t?`<span class="chip temp">${esc(t)}</span>`:'';
+const who=id=>S.names[id]||'Someone';
+
+/* ---------- Today ---------- */
+function card(l,v){
+  const st=S.status[l.id]||{};
+  const items=l.items||[];
+  const lines=items.length?`<details class="items"><summary>Expected items (${items.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>SKU</th><th>Description</th><th>Qty</th><th>Expiry</th><th>Lot #</th><th>Checked</th></tr></thead><tbody>${items.map((it,i)=>`<tr><td data-l="SKU" class="mono">${esc(it.sku)}</td><td data-l="Description">${esc(it.desc||'')}</td><td data-l="Qty" class="n mono">${esc(it.qty)} ${esc(it.uom||'')}</td><td data-l="Expiry" class="mono">${esc(it.expiry||'')}</td><td data-l="Lot #"><input data-lot="${esc(l.id)}|${i}" value="${esc((st.lots||{})[i]??it.lot??'')}" aria-label="Lot number for ${esc(it.sku)}" placeholder="—"></td><td data-l="Checked"><input type="checkbox" data-chk="${esc(l.id)}|${i}" ${(st.checks||{})[i]?'checked':''} aria-label="Checked ${esc(it.sku)}"></td></tr>`).join('')}</tbody></table></div></details>`
+    :`<p class="note" style="grid-column:1/-1;margin:6px 0 0">No item list in the emails yet. The printed sheet has blank lines to fill in.</p>`;
+  const fl=l.flags||[],warn=fl.filter(isWarn),info=fl.filter(f=>!isWarn(f));
+  const flags=warn.map(f=>`<div class="flag">${esc(f)}</div>`).join('')+(info.length?`<ul class="notes">${info.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'');
+  const verb=v.dir==='in'?'received':'shipped';
+  const nin=v.dir==='in'&&v.site==='nashua';
+  const tbox=(f,label)=>`<span class="nap"><span>${label}</span><input data-st="${f}|${esc(l.id)}" value="${esc(hm(st[f]))}" inputmode="numeric" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" aria-label="${label} time, 24-hour clock"><button type="button" class="tpb" data-tp aria-label="Pick a time"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></span>`;
+  const arrv=nin&&(st.arr||st.done)?`<div class="arrv">${st.arr?tbox('arr','Arrived'):''}${st.done?tbox('at','Received'):''}${st.arr?`<span class="note">${lateTxt(l,st)}</span>`:''}</div>`:'';
+  const doneTxt=st.done?`<span class="who">Marked ${verb} by ${esc(who(st.by))}, ${esc(new Date(st.at).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}))}${st.note?' · '+esc(st.note):''}</span>`:'';
+  return `<article class="card${st.done?' isdone':''}${l.amazon?' amz':''}">
+    <div><div class="tl">${esc(v.tl)}</div><div class="t">${esc(v.time||'TBC')}</div></div>
+    <div><div class="route">${esc(v.dir==='in'?'From '+l.from:'To '+l.to)}${amzChip(l)}${l.truck?` <span class="note">· Truck ${esc(l.truck)}</span>`:''}</div>
+      <div class="meta"><span class="chip temp">${esc(l.carrier||'Carrier TBC')}</span>${appt(l)}${temp(l.temp)}${l.pallets?`<span class="chip">${esc(l.pallets)} pallets</span>`:''}</div>
+      <div class="meta">${chips(l)}</div>
+      ${l.notes?`<div class="note" style="margin-top:6px">${esc(l.notes)}</div>`:''}</div>
+    ${lateFlag(l)}${flags}${lines}
+    ${arrv}
+    <div class="acts">${nin&&!st.arr&&!st.done?`<button class="primary" data-arr="${esc(l.id)}">Truck arrived</button>`:''}${st.done?`<button class="done" data-undo="${esc(l.id)}">Undo</button>`:`<button class="${nin&&!st.arr?'':'primary'}" data-done="${esc(l.id)}" data-verb="${verb}">Mark ${verb}</button>`}<button data-print="${esc(l.id)}">Print sheet</button><button data-edit="${esc(l.id)}">Edit</button>${S.owner?`<button data-del="${esc(l.id)}">Remove</button>`:''}${doneTxt}</div>
+  </article>`;
+}
+const hay=l=>JSON.stringify([l.tr,l.ghpo,l.ghso,(l.releases||[]).map(r=>r.n),l.carrier,l.from,l.to,l.appt_number,l.pu_number,l.customer,l.other_ref,(l.items||[]).map(i=>i.sku)]).toLowerCase();
+const match=(l,q)=>!q.trim()||q.toLowerCase().trim().split(/\s+/).every(w=>hay(l).includes(w));
+function todayRows(day,q=''){
+  const r={in:[],out:[]};
+  S.loads.forEach(l=>{if(!match(l,q))return;views(l).forEach(v=>{if(v.site==='nashua'&&v.date===day)r[v.dir].push([l,v])})});
+  const sort=a=>a.sort((x,y)=>mins(x[1].time)-mins(y[1].time));
+  sort(r.in);sort(r.out);return r;
+}
+function renderToday(){
+  $('dayname').textContent=(S.day===TODAY?'Today, ':'')+nice(S.day);
+  const r=todayRows(S.day,S.tq);
+  const lane=(a,el,word)=>{$(el).innerHTML=a.length?a.map(([l,v])=>card(l,v)).join(''):`<div class="empty">No ${word} trucks planned for this day.</div>`};
+  lane(r.in,'lane-in','inbound');lane(r.out,'lane-out','outbound');
+  const all=[...r.in,...r.out],done=all.filter(([l])=>S.status[l.id]?.done).length;
+  $('cin').textContent=r.in.length?`${r.in.length} truck${r.in.length>1?'s':''}`:'';
+  $('cout').textContent=r.out.length?`${r.out.length} truck${r.out.length>1?'s':''}`:'';
+  $('leftpill').textContent=all.length?`${all.length-done} of ${all.length} left`:'Nothing planned';
+  $('progi').style.width=all.length?(done/all.length*100)+'%':'0';
+}
+
+/* ---------- Movements ---------- */
+const LOCN={nashua:'Nashua',cantrina:'Cantrina',bluedot:'Blue Dot',amazon:'Amazon'};
+const amzChip=l=>l.amazon?' <span class="chip amzc" title="Amazon FBA shipment">AMAZON</span>':'';
+/* Movements: one line per truck, on its PICKUP day only (deliveries live on the Deliveries tab) */
+const noPickup=l=>!l.pickup_date||(l.flags||[]).some(f=>/pickup date not confirmed/i.test(f))&&!l._ed?.pickup_date;
+function moveRows(from,to){
+  const rows=[];
+  S.loads.forEach(l=>{
+    if(!match(l,S.q)||noPickup(l))return;
+    const d=l.pickup_date;if(d<from||d>to)return;
+    let dir='move';
+    if(S.loc!=='all'){
+      if(l.from_site===S.loc)dir='out';else if(l.to_site===S.loc)dir='in';else return;
+      if(S.dir!=='both'&&dir!==S.dir)return;
+    }
+    const pk=l.pickup_time&&l.pickup_time!=='TBC'?l.pickup_time:'TBC';
+    rows.push([l,{site:S.loc,dir,date:d,time:pk,same:l.delivery_date===d&&l.delivery_time&&l.delivery_time!=='TBC'?l.delivery_time:''}]);
+  });
+  return rows.sort((a,b)=>a[1].date.localeCompare(b[1].date)||mins(a[1].time)-mins(b[1].time));
+}
+function noPickupCount(){return S.loads.filter(l=>match(l,S.q)&&noPickup(l)&&(l.delivery_date||'')>=TODAY&&(S.loc==='all'||l.from_site===S.loc||l.to_site===S.loc)).length}
+function renderCal(){
+  const [y,m]=S.month.split('-').map(Number);const first=new Date(y,m-1,1);const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
+  const days=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);days.push(iso(d))}
+  if(days[35].slice(0,7)!==S.month)days.length=35;
+  const rows=moveRows(days[0],days[days.length-1]);const by={};rows.forEach(([l,v])=>(by[v.date]??=[]).push([l,v]));
+  const line=(rs)=>{if(S.loc==='all'){const c={};rs.forEach(([l])=>{const k=(LOCN[l.from_site]||'Supplier')+' → '+(LOCN[l.to_site]||'customer');c[k]=(c[k]||0)+1});return Object.entries(c).map(([k,n])=>`<span class="ln"><b>${n}</b> ${esc(k)}</span>`).join('')}
+    const i=rs.filter(r=>r[1].dir==='in').length,o=rs.length-i;return (i?`<span class="ln"><b>${i}</b> in</span>`:'')+(o?`<span class="ln"><b>${o}</b> out</span>`:'')};
+  $('cal').innerHTML=`<div class="calbar"><button id="cprev" aria-label="Previous month">‹</button><h2>${esc(first.toLocaleDateString('en-CA',{month:'long',year:'numeric'}))}</h2><button id="cnext" aria-label="Next month">›</button></div>
+  <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="hd">${d}</div>`).join('')}${days.map(d=>{const rs=by[d]||[];return `<div class="${d.slice(0,7)!==S.month?'out-m':''}${d===TODAY?' td':''}"><button class="dc" data-day="${d}" aria-label="${esc(nice(d))}: ${rs.length} trucks"><span class="dn">${+d.slice(8)}</span>${line(rs)}</button></div>`}).join('')}</div>`;
+  $('cprev').onclick=()=>{const d=new Date(y,m-2,1);S.month=iso(d).slice(0,7);render()};
+  $('cnext').onclick=()=>{const d=new Date(y,m,1);S.month=iso(d).slice(0,7);render()};
+}
+function renderMoves(){
+  document.querySelectorAll('[data-loc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.loc===S.loc));
+  document.querySelectorAll('[data-dir]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dir===S.dir));
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.mode));
+  $('dirseg').hidden=S.loc==='all';$('listdates').hidden=S.mode==='cal';
+  if(S.mode==='cal'){renderCal();$('mv').innerHTML='';return}
+  $('cal').innerHTML='';
+  const rows=moveRows(S.from,S.to);
+  const np=noPickupCount(),foot=np?`<p class="note" style="margin-top:14px">${np} upcoming order${np>1?'s have':' has'} no pickup date in the emails yet, so ${np>1?'they are':'it is'} not listed by day. See them on <a href="#deliveries">Deliveries</a>, or add the pickup date with ✎.</p>`:'';
+  if(!rows.length){$('mv').innerHTML='<div class="empty">No pickups match these filters and dates.</div>'+foot;return}
+  const byDay={};rows.forEach(r=>(byDay[r[1].date]??=[]).push(r));
+  $('mv').innerHTML=Object.entries(byDay).map(([d,rs])=>{
+    const ins=rs.filter(r=>r[1].dir==='in').length,outs=rs.filter(r=>r[1].dir==='out').length;
+    return `<div class="dgroup">${esc(nice(d))}<span>${S.loc==='all'?rs.length+' pickup'+(rs.length>1?'s':''):`${ins} in · ${outs} out`}</span></div>
+    <div class="scroll"><table class="mv one"><thead><tr><th>Order number</th><th>Route</th><th>Carrier</th><th>Pickup appointment</th><th>Delivery appointment</th><th class="n">Pallets</th><th>Status</th><th></th></tr></thead><tbody>${rs.map(([l,v])=>{const st=S.status[l.id];return `<tr class="${l.amazon?'amz':''}">
+      <td class="mono"><b>${esc(orderNo(l))}</b>${amzChip(l)}${l.truck?` <span class="tk">Truck ${esc(l.truck)}</span>`:''}${edChip(l)}</td>
+      <td><span class="dir">${v.dir==='in'?'In':v.dir==='out'?'Out':''}</span> ${esc(l.from)} → ${esc(l.to)}</td>
+      <td>${esc(l.carrier||'TBC')}</td>
+      <td>${puCell(l)}</td>
+      <td>${delCell(l)}</td>
+      <td class="n mono">${esc(l.pallets||'')}</td>
+      <td>${lateChip(l)}${st?.done?'<span class="ok-s">Done</span>':(l.flags||[]).some(isWarn)?'<span class="bad-s">Check</span>':'Planned'}</td>${rowAct(l)}</tr>`}).join('')}</tbody></table></div>`;
+  }).join('')+foot;
+}
+
+/* ---------- manual edits, removed orders ---------- */
+const EF=['carrier','to','pickup_date','pickup_time','delivery_date','delivery_time','appt_number','pallets','mnote'];
+const to24=t=>{const m=/(\d+):(\d+)\s*(AM|PM)/i.exec(t||'');if(!m)return '';let h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;return String(h).padStart(2,'0')+':'+m[2]};
+const from24=t=>{if(!t)return '';let [h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return `${h}:${String(m).padStart(2,'0')} ${ap}`};
+function applyEdit(l){
+  const e=S.edits[l.id];if(!e)return l;
+  const o={...l,_ed:e};
+  EF.forEach(f=>{if(e[f]!=null&&e[f]!=='')o[f]=e[f]});
+  if(e.to&&l.to_site==='customer')o.customer=e.to;
+  if(e.mnote)o.notes=(l.notes?l.notes+' · ':'')+'Note: '+e.mnote;
+  if(e.carrier||e.delivery_date||e.appt_number)o.flags=(l.flags||[]).filter(f=>!/no carrier|not confirmed|estimated/i.test(f));
+  if(e.delivery_date)o.due_src='manual';
+  return o;
+}
+function withNashua(l){if(!isCN(l))return l;const a=nashuaAppt(l);if(!a)return l;return {...l,delivery_date:a.date,delivery_time:from24(a.time)}}
+function build(){S.loads=S.raw.filter(l=>!S.deleted[l.id]).map(applyEdit).map(withNashua);render()}
+const edChip=l=>l._ed?` <span class="chip ed" title="Edited by ${esc(who(l._ed.by))}, ${esc(new Date(l._ed.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}">Edited</span>`:'';
+const rowAct=l=>`<td class="rowact"><button data-edit="${esc(l.id)}" aria-label="Edit ${esc(orderNo(l))}" title="Edit">✎</button>${S.owner?`<button class="x" data-del="${esc(l.id)}" aria-label="Remove ${esc(orderNo(l))} from the dashboard" title="Remove">✕</button>`:''}</td>`;
+let editing=null;
+function carrierList(){
+  const seen=new Map();
+  [...S.raw.map(x=>x.carrier),'SBS','VSN','Speedee','Cargo County',...S.carriers].filter(Boolean).forEach(c=>{const k=c.trim().toLowerCase();if(k&&!seen.has(k))seen.set(k,c.trim())});
+  return [...seen.values()].sort((a,b)=>a.localeCompare(b));
+}
+async function addCarrier(name){
+  name=(name||'').trim();if(!name||!db)return;
+  if(carrierList().some(c=>c.toLowerCase()===name.toLowerCase()))return;
+  try{await db.doc('lists/carriers').set({names:[...S.carriers,name]});toast(name+' added to the carrier list')}catch(e){}
+}
+function openEdit(id){
+  const raw=S.raw.find(x=>x.id===id),l=S.loads.find(x=>x.id===id);if(!raw||!l)return;editing=id;
+  const cs=carrierList();
+  $('e_carrier').innerHTML='<option value="">TBC</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('')+'<option value="__other">+ Add new carrier…</option>';
+  $('e_carrier').value=cs.includes(l.carrier)?l.carrier:(l.carrier?'__other':'');
+  $('e_cother').value=cs.includes(l.carrier)?'':(l.carrier||'');$('e_cother_l').hidden=$('e_carrier').value!=='__other';
+  $('e_to').value=l.to_site==='customer'?(l.customer||l.to):l.to;$('e_to').disabled=l.to_site!=='customer';
+  ['pickup_date','delivery_date','appt_number','pallets'].forEach(f=>$('e_'+f).value=l[f]||'');
+  $('e_pickup_time').value=to24(l.pickup_time);$('e_delivery_time').value=to24(isCN(l)?(S.edits[id]?.delivery_time||raw.delivery_time):l.delivery_time);if(isCN(l))$('e_delivery_date').value=S.edits[id]?.delivery_date||raw.delivery_date||'';
+  $('e_mnote').value=S.edits[id]?.mnote||'';
+  $('eds').textContent=orderNo(l)+' · '+l.from+' → '+l.to;
+  $('ewho').textContent=S.edits[id]?`Last edited by ${who(S.edits[id].by)}, ${new Date(S.edits[id].at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}. Edits stay when the hourly refresh runs.`:'Fill in or correct anything the emails missed. Edits stay when the hourly refresh runs.';
+  $('ereset').hidden=!S.edits[id];$('edlg').classList.add('on');$('e_carrier').focus();
+}
+$('e_carrier').onchange=()=>{$('e_cother_l').hidden=$('e_carrier').value!=='__other';if(!$('e_cother_l').hidden)$('e_cother').focus()};
+async function saveEdit(){
+  const id=editing,raw=S.raw.find(x=>x.id===id);if(!raw)return;
+  if(!db){toast('Sign in to Claude to save');return}
+  const v={carrier:$('e_carrier').value==='__other'?$('e_cother').value.trim():$('e_carrier').value,to:$('e_to').disabled?'':$('e_to').value.trim(),
+    pickup_date:$('e_pickup_date').value,pickup_time:from24($('e_pickup_time').value),delivery_date:$('e_delivery_date').value,delivery_time:from24($('e_delivery_time').value),
+    appt_number:$('e_appt_number').value.trim(),pallets:$('e_pallets').value.trim(),mnote:$('e_mnote').value.trim()};
+  const base={...raw,to:raw.to_site==='customer'?(raw.customer||raw.to):raw.to};
+  if($('e_carrier').value==='__other'&&v.carrier)await addCarrier(v.carrier);
+  const doc={};EF.forEach(f=>{if(f==='mnote'?v[f]:(v[f]!==(base[f]||'')&&!(f==='to'&&!v[f])))doc[f]=v[f]});
+  ['nashua_appt','nashua_date'].forEach(f=>{if(S.edits[id]?.[f])doc[f]=S.edits[id][f]});
+  $('edlg').classList.remove('on');
+  try{
+    if(!Object.keys(doc).length){if(S.edits[id])await db.doc('edits/'+id).delete();toast('No changes');return}
+    await db.doc('edits/'+id).set({...doc,by:S.me,at:new Date().toISOString(),order:orderNo(raw)});toast('Saved');
+  }catch(e){toast('Could not save. Ask Vivek for Contributor access.')}
+}
+$('eok').onclick=saveEdit;$('ex').onclick=()=>$('edlg').classList.remove('on');
+$('ereset').onclick=async()=>{const id=editing;$('edlg').classList.remove('on');try{await db.doc('edits/'+id).delete();toast('Back to the email data')}catch(e){toast('Could not undo the edits')}};
+let removing=null;
+function openDel(id){const l=S.loads.find(x=>x.id===id);if(!l)return;removing=id;$('xds').textContent=orderNo(l)+' · '+l.from+' → '+l.to+' · '+nice(l.pickup_date||l.delivery_date);$('xr').value='';$('xdlg').classList.add('on');$('xr').focus()}
+$('xok').onclick=async()=>{const id=removing,l=S.loads.find(x=>x.id===id);$('xdlg').classList.remove('on');if(!l||!db)return;
+  try{await db.doc('deleted/'+id).set({by:S.me,at:new Date().toISOString(),reason:$('xr').value.trim(),order:orderNo(l),route:l.from+' → '+l.to,date:l.pickup_date||l.delivery_date||''});toast('Removed. It is in the Deleted tab.')}
+  catch(e){toast('Only the owner can remove orders')}};
+$('xx').onclick=()=>$('xdlg').classList.remove('on');
+function renderDeleted(){
+  const ds=Object.entries(S.deleted).sort((a,b)=>(b[1].at||'').localeCompare(a[1].at||''));
+  if(!ds.length){$('delv').innerHTML='<div class="empty">No removed orders.</div>';return}
+  $('delv').innerHTML=`<div class="scroll"><table class="mv one dl"><thead><tr><th>Order number</th><th>Route</th><th>Date</th><th>Removed</th><th>Reason</th><th></th></tr></thead><tbody>${ds.map(([id,d])=>{const l=S.raw.find(x=>x.id===id);return `<tr>
+    <td class="mono"><b>${esc(l?orderNo(l):d.order||id)}</b></td><td>${esc(l?l.from+' → '+l.to:d.route||'')}</td><td class="mono">${esc((l?.pickup_date||d.date)?short(l?.pickup_date||d.date):'')}</td>
+    <td>${esc(who(d.by))}<div class="tk" style="margin:0">${esc(new Date(d.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</div></td>
+    <td class="wrap">${esc(d.reason||'')}${l?'':'<div class="tk" style="margin:0">No longer in the email data</div>'}</td>
+    <td class="rowact">${S.owner?`<button data-restore="${esc(id)}">Restore</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+/* ---------- user rights ---------- */
+function applyRights(){
+  S.canEdit=!!db&&(S.owner||!!(S.me&&S.editors[S.me]));
+  document.body.classList.toggle('ro',!S.canEdit);
+  $('rightsbtn').hidden=!S.owner;$('nav-reports').hidden=!S.owner;
+  $('role').hidden=S.owner||!db;$('role').textContent=S.canEdit?'Editor':'View only';
+}
+const guard=()=>{if(S.canEdit)return true;toast('View only. Ask Vivek for edit rights.');return false};
+async function profs(ids){if(!user||!ids.length)return {};try{return await user.profiles(ids)}catch(e){return {}}}
+async function renderRights(){
+  const ids=Object.keys(S.editors);const ps=await profs(ids);
+  $('rlist').innerHTML=ids.length?ids.map(i=>`<li><span>${esc(ps[i]?.name||'Someone')}<small>${esc(ps[i]?.email||'')}${S.editors[i]?.at?' · added '+esc(new Date(S.editors[i].at).toLocaleDateString('en-CA',{month:'short',day:'numeric'})):''}</small></span><button data-unedit="${esc(i)}">Remove</button></li>`).join(''):'<li class="note">No editors yet. Everyone except you is view-only.</li>';
+}
+let rqT=null;
+async function searchPeople(q){
+  if(!user?.search){$('rres').innerHTML='<li class="note">People search is not available here.</li>';return}
+  let hits=[];try{hits=await user.search(q)}catch(e){}
+  hits=(hits||[]).filter(h=>h&&h.id&&h.id!==S.me).slice(0,8);
+  $('rres').innerHTML=hits.length?hits.map(h=>`<li><span>${esc(h.name||'Someone')}<small>${esc(h.email||'')}${h.guest?' · guest':''}</small></span>${S.editors[h.id]?'<span class="note">Editor</span>':`<button data-addedit="${esc(h.id)}">Make editor</button>`}</li>`).join(''):(q?'<li class="note">No one found in your organization.</li>':'');
+}
+async function saveEditors(next){
+  try{await db.doc('access/editors').set({people:next});return true}catch(e){toast('Could not save rights');return false}
+}
+$('rightsbtn').onclick=()=>{$('rdlg').classList.add('on');$('rq').value='';renderRights();searchPeople('');$('rq').focus()};
+$('rq').onfocus=()=>searchPeople($('rq').value.trim());
+$('rq').oninput=()=>{clearTimeout(rqT);rqT=setTimeout(()=>searchPeople($('rq').value.trim()),250)};
+$('rx').onclick=()=>$('rdlg').classList.remove('on');
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!S.owner)return;
+  if(b.dataset.addedit){const next={...S.editors,[b.dataset.addedit]:{by:S.me,at:new Date().toISOString()}};if(await saveEditors(next)){toast('Editor added');searchPeople($('rq').value.trim())}}
+  if(b.dataset.unedit){const next={...S.editors};delete next[b.dataset.unedit];if(await saveEditors(next))toast('Editor removed. They can now only view.')}
+});
+
+/* ---------- Deliveries ---------- */
+const dueTxt=l=>l.delivery_date||l.pickup_date||'';
+function delRows(){
+  return S.loads.filter(l=>(l.to_site==='customer'||l.amazon)&&(S.dloc==='all'||l.from_site===S.dloc)&&match(l,S.dq))
+    .map(l=>[l,dueTxt(l)]).filter(([l,d])=>d&&d>=S.dfrom&&d<=S.dto)
+    .filter(([l])=>S.dshow==='all'||(S.dshow==='done')===!!S.status[l.id]?.fu)
+    .sort((a,b)=>a[1].localeCompare(b[1])||mins(a[0].delivery_time)-mins(b[0].delivery_time));
+}
+function delFlags(l,d){
+  const f=[];
+  if(!S.status[l.id]?.fu&&d<TODAY)f.push('Past due: confirm it was delivered');
+  if(!l.carrier)f.push('No carrier assigned');
+  if(!l.due_src&&!l._ed?.delivery_date)f.push('Due date not in email or confirmation; showing pickup date');
+  if(!l.delivery_time&&!l.appt_number)f.push(l.del_appt==='requested'?'Delivery appointment requested, not booked yet':'No delivery appointment found');
+  (l.flags||[]).filter(isWarn).forEach(x=>f.push(x));
+  (l.flags||[]).filter(x=>/due date|appointment|not confirmed|no-show|POD/i.test(x)&&!isWarn(x)).forEach(x=>f.push(x));
+  return [...new Set(f)];
+}
+function renderDeliveries(){
+  document.querySelectorAll('[data-dshow]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dshow===S.dshow));
+  document.querySelectorAll('[data-dloc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.dloc===S.dloc));
+  $('dfrom').value=S.dfrom;$('dto').value=S.dto;
+  const all=S.loads.filter(l=>(l.to_site==='customer'||l.amazon)&&(S.dloc==='all'||l.from_site===S.dloc)).map(l=>[l,dueTxt(l)]).filter(([l,d])=>d&&d>=S.dfrom&&d<=S.dto);
+  const left=all.filter(([l])=>!S.status[l.id]?.fu).length;
+  $('dpill').textContent=all.length?`${left} of ${all.length} to follow up`:'No deliveries due';
+  const rows=delRows();
+  if(!rows.length){$('dv').innerHTML=`<div class="empty">${S.dshow==='todo'&&all.length?'All followed up for these dates.':'No deliveries match these filters and dates.'}</div>`;return}
+  const byDay={};rows.forEach(r=>(byDay[r[1]]??=[]).push(r));
+  const src={confirmation:'Carrier confirmation',email:'Carrier email',manual:'Entered manually'};
+  $('dv').innerHTML=Object.entries(byDay).map(([d,rs])=>`<div class="dgroup">${d===TODAY?'Due today · ':d===add(TODAY,1)?'Due tomorrow · ':d<TODAY?'Past due · ':''}${esc(nice(d))}<span>${rs.length} order${rs.length>1?'s':''}</span></div>
+    <div class="scroll"><table class="mv one dl"><thead><tr><th>Followed up</th><th>Order number</th><th>Customer</th><th>Carrier</th><th>Pickup</th><th>Due</th><th class="n">Pallets</th><th>Check with carrier</th><th></th></tr></thead><tbody>${rs.map(([l])=>{
+      const st=S.status[l.id]||{},fl=delFlags(l,d);
+      const po=(l.other_ref||[]).filter(x=>/^(PO|FBA) /.test(x)).join(', ');
+      return `<tr class="${st.fu?'fu':''}${l.amazon?' amz':''}">
+      <td><label class="fuc"><input type="checkbox" data-fu="${esc(l.id)}" ${st.fu?'checked':''} aria-label="Followed up with ${esc(l.carrier||'carrier')} on ${esc(orderNo(l))}">${st.fu?`<span class="who">${esc(who(st.fu_by))}, ${esc(new Date(st.fu_at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</span>`:''}</label></td>
+      <td class="mono"><b>${esc(orderNo(l))}</b>${amzChip(l)}${edChip(l)}${po?`<div class="tk" style="margin:0">${esc(po)}</div>`:''}</td>
+      <td>${esc(l.customer||l.to)}<div class="tk" style="margin:0">from ${esc(l.from)}</div></td>
+      <td>${l.carrier?esc(l.carrier):'<span class="bad-s">TBC</span>'}</td>
+      <td class="mono">${esc(short(l.pickup_date))}${l.pickup_time&&l.pickup_time!=='TBC'?' '+esc(l.pickup_time):''}</td>
+      <td><span class="t">${esc(short(d))}${l.delivery_time?' '+esc(l.delivery_time):''}</span><div class="tk" style="margin:0">${esc(src[l.due_src]||'Estimated from pickup')}${l.appt_number?' · Appt <span class="mono">'+esc(l.appt_number)+'</span>':''}</div></td>
+      <td class="n mono">${esc(l.pallets||'')}</td>
+      <td class="wrap">${fl.length?fl.map(x=>`<div class="${/past due|no carrier|differs|no-show|has not confirmed/i.test(x)?'bad-s':''}">${esc(x)}</div>`).join(''):'<span class="ok-s">Looks good</span>'}</td>${rowAct(l)}</tr>`}).join('')}</tbody></table></div>`).join('');
+}
+
+/* ---------- Refresh ---------- */
+function renderRefresh(){
+  const m=S.meta||{};
+  {const r=(m.runs||[])[0];$('autostat').innerHTML=r&&r.ok===false?`<span class="bad-s">The last automatic refresh (${esc(new Date(r.at).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}))}) did not work:</span> ${esc(r.summary||'')}`:'"Reload board" shows the latest saved data. New emails are read by the automatic refresh, every hour from 6 am to 8 pm.'}
+  $('rstat').innerHTML=m.last_refresh?`Last updated <b>${esc(ago(m.last_refresh))}</b> (${esc(new Date(m.last_refresh).toLocaleString('en-CA'))}). ${esc(S.loads.length)} trucks on file from Nov 23 onward.${m.next_refresh?` Next automatic update around ${esc(new Date(m.next_refresh).toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}))}.`:''}`:'No data has been loaded yet.';
+  const rev=[];S.loads.forEach(l=>(l.flags||[]).forEach(f=>{const v=views(l)[0];rev.push([v.date,l,f])}));(m.review||[]).forEach(x=>rev.push([x.date||'',{tr:[],from:'',to:''},x.text]));
+  rev.sort((a,b)=>b[0].localeCompare(a[0]));
+  $('nrev').textContent=rev.length?`${rev.length}`:'';
+  $('review').innerHTML=rev.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Truck</th><th>What to check</th></tr></thead><tbody>${rev.map(([d,l,f])=>`<tr><td data-l="Date" class="mono">${d?esc(short(d)):''}</td><td data-l="Truck">${esc([...(l.tr||[]),...(l.ghpo||[]),...(l.ghso||[])].join(', ')||'—')}${l.from?` <span class="note">${esc(l.from)} → ${esc(l.to)}</span>`:''}</td><td data-l="What to check">${esc(f)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Nothing to review.</p>';
+  const ch=(m.changes||[]).slice(0,15);
+  $('changes').innerHTML=ch.length?`<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Order</th><th>Change</th></tr></thead><tbody>${ch.map(c=>`<tr><td data-l="When">${esc(ago(c.at))}</td><td data-l="Order" class="mono">${esc(c.ref)}</td><td data-l="Change">${esc(c.text)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">No changes since the last update.</p>';
+  const runs=(m.runs||[]).slice(0,5);
+  $('runs').innerHTML=runs.length?runs.map(r=>`<tr><td data-l="When">${esc(new Date(r.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</td><td data-l="Result">${r.ok?'<span class="ok-s">Worked</span>':'<span class="bad-s">Problem</span>'}</td><td data-l="Trucks" class="n mono">${esc(r.trucks??'')}</td><td data-l="What happened">${esc(r.summary||'')}</td></tr>`).join(''):'<tr><td colspan="4" class="note">No runs yet.</td></tr>';
+}
+
+function renderHeader(){
+  const t=S.meta?.last_refresh;
+  const r=(S.meta?.runs||[])[0];
+  const bad=r&&r.ok===false&&(!t||r.at>t);
+  $('fresh').innerHTML=(t?`Data updated <b>${esc(ago(t))}</b>`:'Waiting for the first refresh')+(bad?` · <a href="#refresh" class="warnlink" title="${esc(r.summary||'')}">Auto-refresh not working</a>`:'');
+}
+function render(){renderHeader();const v=view();if(v==='today')renderToday();else if(v==='movements')renderMoves();else if(v==='deliveries')renderDeliveries();else if(v==='deleted')renderDeleted();else if(v==='reports')renderReports();else renderRefresh();}
+const view=()=>({'#movements':'movements','#deliveries':'deliveries','#refresh':'refresh','#deleted':'deleted','#reports':'reports'}[location.hash]||'today');
+function route(){const v=view();['today','movements','deliveries','refresh','deleted','reports'].forEach(k=>{$('v-'+k).hidden=k!==v;$('nav-'+k).toggleAttribute('aria-current',k===v);if(k===v)$('nav-'+k).setAttribute('aria-current','page')});const a=$('nav-'+v);a.parentNode.scrollLeft=a.offsetLeft-16;render();}
+window.addEventListener('hashchange',route);
+
+/* ---------- printing ---------- */
+function sheet(list,day){
+  const blk=([l,v])=>{const st=S.status[l.id]||{};const items=l.items&&l.items.length?l.items:Array.from({length:10},()=>({}));
+    return `<section><h2>${v.dir==='in'?'RECEIVING':'SHIPPING'} — ${esc(v.dir==='in'?'From '+l.from:'To '+l.to)} ${l.truck?'(truck '+esc(l.truck)+')':''}</h2>
+    <table class="h"><tr><td><b>Date</b> ${esc(nice(v.date))}</td><td><b>${esc(v.tl)}</b> ${esc(v.time||'TBC')}</td><td><b>Carrier</b> ${esc(l.carrier||'TBC')}</td></tr>
+    <tr><td><b>Orders</b> ${esc([...(l.tr||[]),...(l.ghpo||[]),...(l.ghso||[])].join(', '))}</td><td><b>Release</b> ${esc((l.releases||[]).filter(r=>r.status!=='cancelled').map(r=>r.n).join(', ')||'—')}</td><td><b>Appt #</b> ${esc(l.appt_number||l.pu_number||'—')}</td></tr>
+    <tr><td><b>Pallets expected</b> ${esc(l.pallets||'')}</td><td><b>Storage</b> ${esc(l.temp||'')}</td><td><b>Pallets received</b> ______</td></tr></table>
+    <table class="i"><thead><tr><th>SKU</th><th>Description</th><th>Expected</th><th>Expiry</th><th>Lot #</th><th>Received qty</th><th>✓</th></tr></thead><tbody>
+    ${items.map((it,i)=>`<tr><td>${esc(it.sku||'')}</td><td>${esc(it.desc||'')}</td><td>${esc(it.qty?it.qty+' '+(it.uom||''):'')}</td><td>${esc(it.expiry||'')}</td><td>${esc((st.lots||{})[i]||it.lot||'')}</td><td></td><td></td></tr>`).join('')}</tbody></table>
+    <table class="h"><tr><td>Trailer temp: ______</td><td>Seal #: ______</td><td>Product temp: ______</td></tr><tr><td colspan="2">Received / shipped by: ____________________</td><td>Time: ________</td></tr><tr><td colspan="3">Notes (shortage, damage): ______________________________________________</td></tr></table></section>`};
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Greenhouse receiving ${esc(day)}</title><style>body{font:12px Arial,sans-serif;color:#000;margin:24px}h1{font-size:18px}h2{font-size:14px;margin:0 0 6px}section{border:1px solid #000;padding:10px;margin-bottom:14px;page-break-inside:avoid}table{border-collapse:collapse;width:100%;margin-bottom:6px}td,th{border:1px solid #888;padding:5px;text-align:left}.h td{border:0;padding:3px 0}.i td{height:22px}</style></head><body><h1>Greenhouse Nashua — ${esc(nice(day))}</h1>${list.map(blk).join('')}<script>window.onload=()=>window.print()<\/script></body></html>`;
+}
+async function printList(list,day){
+  if(!list.length){toast('Nothing to print for this day');return}
+  if(!dl){toast('Printing is not available in this view');return}
+  try{await dl.save({filename:`Greenhouse-receiving-${day}.html`,data:new Blob([sheet(list,day)],{type:'text/html'})});toast('Sheet saved. Open it to print.')}catch(e){toast(e&&e.code==='declined'?'Not saved':'Printing is not available here')}
+}
+
+/* ---------- arrival times, time picker, reports ---------- */
+const hm=v=>{if(!v)return '';const d=new Date(v);return isNaN(d)?'':String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const ldate=v=>iso(new Date(v));
+const fixT=v=>{v=(v||'').trim().replace('.',':');if(/^\d{3,4}$/.test(v))v=v.padStart(4,'0').replace(/(\d\d)(\d\d)/,'$1:$2');if(/^\d:\d\d$/.test(v))v='0'+v;return v};
+const okT=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+function apptSnap(l){const t=h24(l.delivery_time);return t?{date:l.delivery_date||l.pickup_date,time:t}:null}
+const atT=(d,t)=>new Date(d+'T'+t+':00');
+function lateMin(l,st){const a=st.arr_appt||apptSnap(l);if(!a||!st.arr)return null;return Math.round((new Date(st.arr)-atT(a.date,a.time))/60000)}
+const dur=m=>{const s=m<0?'-':'';m=Math.abs(m);return s+(m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':m+' min')};
+const LATE=30;
+/* red flag for trucks into Nashua: arrived more than 30 min after the appointment, or (today) not here 30 min after it */
+function lateInfo(l,st){
+  st=st||{};if(l.to_site!=='nashua')return null;
+  const a=st.arr_appt||apptSnap(l);if(!a)return null;
+  if(st.arr){const m=lateMin(l,st);return m>LATE?{kind:'late',m,a}:null}
+  if(st.done||a.date!==TODAY)return null;
+  const m=Math.round((Date.now()-atT(a.date,a.time))/60000);return m>LATE?{kind:'overdue',m,a}:null;
+}
+const lateOpen=l=>{const i=lateInfo(l,S.status[l.id]);return i&&!S.lateclear[l.id]?i:null};
+const xBtn=l=>S.owner?`<button data-clearlate="${esc(l.id)}" aria-label="Remove the late flag for ${esc(orderNo(l))}" title="Remove the late flag (only you can)">✕</button>`:'';
+function lateFlag(l){const i=lateOpen(l);if(!i)return '';return `<div class="flag red"><span>🚩 ${i.kind==='late'?`Late: arrived ${dur(i.m)} after the ${esc(i.a.time)} appointment`:`Not arrived: ${dur(i.m)} past the ${esc(i.a.time)} appointment`}</span>${xBtn(l)}</div>`}
+function lateChip(l){const i=lateOpen(l);if(!i)return '';return `<span class="lchip" title="${i.kind==='late'?'Arrived':'Not arrived'} ${esc(dur(i.m))} after the ${esc(i.a.time)} appointment">🚩 ${i.kind==='late'?'Late '+esc(dur(i.m)):'Overdue'}${xBtn(l)}</span>`}
+function lateTxt(l,st){const m=lateMin(l,st),a=st.arr_appt||apptSnap(l);if(m==null)return a?'':'No appointment to compare';const g=LATE;return m>g?`<b class="bad-s">${dur(m)} late</b> (appt ${esc(a.time)})`:m<-g?`${dur(-m)} early (appt ${esc(a.time)})`:`On time (appt ${esc(a.time)})`}
+document.addEventListener('change',async e=>{
+  const i=e.target.closest('input[data-st]');if(!i)return;
+  if(!guard()){render();return}
+  const [f,id]=i.dataset.st.split('|'),st=S.status[id]||{},v=fixT(i.value);
+  if(!okT(v)){toast('Use the 24-hour clock, e.g. 14:30');i.value=hm(st[f]);return}
+  const base=st[f]?ldate(st[f]):S.day;const p={[f]:atT(base,v).toISOString(),[f+'_ed']:{by:S.me,at:new Date().toISOString()}};
+  if(f==='arr')p.arr_src='manual';
+  if(await saveStatus(id,p))toast((f==='arr'?'Arrival':'Received')+' time set to '+v);
+});
+/* clock picker: pick an hour, then the minutes; typing still works */
+let tpIn=null;
+function openTP(inp){
+  tpIn=inp;const cur=fixT(inp.value),[H,M]=okT(cur)?cur.split(':'):['',''];
+  const hs=[...Array(24)].map((_,h)=>String(h).padStart(2,'0')),ms=[...Array(12)].map((_,m)=>String(m*5).padStart(2,'0'));
+  const el=$('tp');el.innerHTML=`<div class="row"><b id="tpv">${esc(okT(cur)?cur:'--:--')}</b><span><button type="button" data-tpnow>Now</button>${inp.dataset.clear?' <button type="button" data-tpclear>Clear</button>':''}</span></div>
+  <h4>Hour</h4><div class="g">${hs.map(h=>`<button type="button" data-tph="${h}" aria-pressed="${h===H}">${h}</button>`).join('')}</div>
+  <h4>Minutes</h4><div class="g">${ms.map(m=>`<button type="button" data-tpm="${m}" aria-pressed="${m===M}">${m}</button>`).join('')}</div>
+  <div class="row"><span class="note">Or type it, e.g. 14:30</span><button type="button" class="primary" data-tpok>Done</button></div>`;
+  el.hidden=false;const r=inp.getBoundingClientRect(),hgt=el.offsetHeight||330;
+  el.style.left=Math.max(8,Math.min(r.left,innerWidth-316))+'px';el.style.top=(r.bottom+hgt+8>innerHeight?Math.max(8,r.top-hgt-6):r.bottom+6)+'px';
+  el.tpv={h:H||'',m:M||''};
+}
+function closeTP(commit){const el=$('tp');if(el.hidden)return;el.hidden=true;const i=tpIn;tpIn=null;if(commit&&i)i.dispatchEvent(new Event('change',{bubbles:true}))}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tp]');if(t){e.preventDefault();if(!guard())return;const inp=t.parentNode.querySelector('input');if(inp)openTP(inp);return}
+  const el=$('tp');if(el.hidden)return;
+  if(!e.target.closest('#tp')){closeTP(false);return}
+  const b=e.target.closest('button');if(!b)return;const v=el.tpv;
+  if(b.dataset.tph!=null){v.h=b.dataset.tph;if(!v.m)v.m='00'}
+  else if(b.dataset.tpm!=null){v.m=b.dataset.tpm;if(!v.h)v.h=String(new Date().getHours()).padStart(2,'0')}
+  else if('tpnow' in b.dataset){const d=new Date();v.h=String(d.getHours()).padStart(2,'0');v.m=String(d.getMinutes()).padStart(2,'0')}
+  else if('tpclear' in b.dataset){tpIn.value='';closeTP(true);return}
+  else if('tpok' in b.dataset){if(v.h){tpIn.value=v.h+':'+v.m;closeTP(true)}else closeTP(false);return}
+  tpIn.value=v.h+':'+v.m;$('tpv').textContent=tpIn.value;
+  el.querySelectorAll('[data-tph]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tph===v.h));el.querySelectorAll('[data-tpm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tpm===v.m));
+  if(b.dataset.tpm!=null)closeTP(true);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTP(false)});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-clearlate]');if(!b)return;e.stopPropagation();
+  if(!S.owner){toast('Only Vivek can remove a late flag');return}
+  const id=b.dataset.clearlate,l=S.loads.find(x=>x.id===id),i=l&&lateInfo(l,S.status[id]);
+  try{await db.doc('lateclear/'+id).set({by:S.me,at:new Date().toISOString(),order:l?orderNo(l):id,minutes:i?i.m:null,kind:i?i.kind:''});toast('Late flag removed. It still counts in the report.')}catch(err){toast('Could not remove the flag')}
+});
+/* reports (owner only) */
+S.rfrom=add(TODAY,-7);S.rto=TODAY;S.grace=LATE;
+function reportData(){
+  const all=new Map(S.raw.map(applyEdit).map(withNashua).map(l=>[l.id,l]));
+  const late=[],recv=[];
+  Object.entries(S.status).forEach(([id,st])=>{
+    const l=all.get(id);if(!l||l.to_site!=='nashua'||!st.arr)return;
+    const d=ldate(st.arr);if(d<S.rfrom||d>S.rto)return;
+    const a=st.arr_appt||apptSnap(l),m=lateMin(l,st);
+    const res=m==null?'No appointment':m>S.grace?'Late':m<-S.grace?'Early':'On time';
+    late.push({d,l,st,a,m,res});
+    if(st.done&&st.at&&st.arr_src!=='received')recv.push({d,l,st,m:Math.round((new Date(st.at)-new Date(st.arr))/60000)});
+  });
+  late.sort((x,y)=>x.st.arr.localeCompare(y.st.arr));recv.sort((x,y)=>x.st.arr.localeCompare(y.st.arr));
+  const by=(rows,k)=>{const o={};rows.forEach(r=>{const c=k(r);(o[c]??=[]).push(r)});return Object.entries(o).sort((a,b)=>b[1].length-a[1].length)};
+  return {late,recv,lateBy:by(late,r=>r.l.carrier||'Carrier TBC'),lateFrom:by(late,r=>r.l.from||'—'),recvBy:by(recv,r=>r.l.from||'—'),recvCar:by(recv,r=>r.l.carrier||'Carrier TBC')};
+}
+function sumLate(g){return g.map(([k,rs])=>{const w=rs.filter(r=>r.m!=null),lt=w.filter(r=>r.res==='Late'),ok=w.length-lt.length;return {k,n:rs.length,ok,lt:lt.length,pct:w.length?Math.round(ok/w.length*100)+'%':'—',avg:lt.length?dur(Math.round(lt.reduce((s,r)=>s+r.m,0)/lt.length)):'—',max:lt.length?dur(Math.max(...lt.map(r=>r.m))):'—'}})}
+function sumRecv(g){return g.map(([k,rs])=>({k,n:rs.length,avg:dur(Math.round(rs.reduce((s,r)=>s+r.m,0)/rs.length)),max:dur(Math.max(...rs.map(r=>r.m))),min:dur(Math.min(...rs.map(r=>r.m)))}))}
+function reportHTML(R){
+  const T=(h,rows)=>`<div class="scroll"><table class="one sumt"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')||`<tr><td colspan="${h.length}" class="note">Nothing recorded in these dates yet.</td></tr>`}</tbody></table></div>`;
+  const ls=x=>sumLate(x).map(s=>`<tr><td>${esc(s.k)}</td><td class="n">${s.n}</td><td class="n">${s.ok}</td><td class="n">${s.lt}</td><td class="n"><b>${s.pct}</b></td><td>${s.avg}</td><td>${s.max}</td></tr>`);
+  const LH=['Trucks','On time','Late','On-time %','Average lateness','Worst'];
+  const rs=x=>sumRecv(x).map(s=>`<tr><td>${esc(s.k)}</td><td class="n">${s.n}</td><td><b>${s.avg}</b></td><td>${s.min}</td><td>${s.max}</td></tr>`);
+  return `<h2>1. Late arrivals at Nashua</h2><p class="note">${R.late.length} truck${R.late.length===1?'':'s'} arrived ${esc(nice(S.rfrom))} – ${esc(nice(S.rto))}. Late = more than ${S.grace} minutes after the appointment (red flags use ${LATE}). Trucks with no appointment are listed but not counted in on-time %.</p>
+  <h3>By carrier</h3>${T(['Carrier',...LH],ls(R.lateBy))}
+  <h3>By origin</h3>${T(['From',...LH],ls(R.lateFrom))}
+  <h3>🚩 Late trucks (red flags)</h3>${T(['Date','Order','From','Carrier','Appointment','Arrived','Late by','Flag','Note'],R.late.filter(r=>r.m!=null&&r.m>LATE).map(r=>`<tr><td>${esc(short(r.d))}</td><td class="mono">${esc(orderNo(r.l))}</td><td>${esc(r.l.from)}</td><td>${esc(r.l.carrier||'TBC')}</td><td class="mono">${esc(r.a.time)}</td><td class="mono">${esc(hm(r.st.arr))}</td><td class="late">${dur(r.m)}</td><td>${flagState(r.l.id)}</td><td class="note">${esc(r.st.note||'')}</td></tr>`))}
+  <h3>Every arrival</h3>${T(['Date','Order','From','Carrier','Appointment','Arrived','Difference','Result','Note'],R.late.map(r=>`<tr><td>${esc(short(r.d))}</td><td class="mono">${esc(orderNo(r.l))}</td><td>${esc(r.l.from)}</td><td>${esc(r.l.carrier||'TBC')}</td><td class="mono">${r.a?esc((r.a.date!==r.d?short(r.a.date)+' ':'')+r.a.time):'—'}</td><td class="mono">${esc(hm(r.st.arr))}${r.st.arr_src==='received'?' *':''}</td><td>${r.m==null?'—':r.m>0?dur(r.m)+' late':r.m<0?dur(-r.m)+' early':'on the minute'}</td><td class="${r.res==='Late'?'late':r.res==='On time'?'okc':''}">${r.res}</td><td class="note">${esc(r.st.note||'')}</td></tr>`))}
+  <p class="note">* Arrival taken from the Mark received click (Truck arrived was not clicked).</p>
+  <h2>9. Receiving time at Nashua</h2><p class="note">From <b>Truck arrived</b> to <b>Mark received</b> (lots entered and checked). ${R.recv.length} truck${R.recv.length===1?'':'s'}; trucks where only Mark received was clicked are left out.</p>
+  <h3>By origin</h3>${T(['From','Trucks','Average','Fastest','Longest'],rs(R.recvBy))}
+  <h3>By carrier</h3>${T(['Carrier','Trucks','Average','Fastest','Longest'],rs(R.recvCar))}
+  <h3>Every truck</h3>${T(['Date','Order','From','Carrier','Arrived','Received','Receiving time','Received by'],R.recv.map(r=>`<tr><td>${esc(short(r.d))}</td><td class="mono">${esc(orderNo(r.l))}</td><td>${esc(r.l.from)}</td><td>${esc(r.l.carrier||'TBC')}</td><td class="mono">${esc(hm(r.st.arr))}</td><td class="mono">${esc(hm(r.st.at))}</td><td><b>${dur(r.m)}</b></td><td>${esc(who(r.st.by))}</td></tr>`))}`;
+}
+const flagState=id=>{const c=S.lateclear[id];return c?`Removed by ${esc(who(c.by))}, ${esc(new Date(c.at).toLocaleDateString('en-CA',{month:'short',day:'numeric'}))}`:'<b class="late">Open</b>'};
+function renderReports(){
+  if(!S.owner){$('rv').innerHTML='<div class="empty">Reports are only available to the owner.</div>';return}
+  $('rfrom').value=S.rfrom;$('rto').value=S.rto;$('rgrace').value=S.grace;
+  $('rv').innerHTML=reportHTML(reportData());
+}
+$('rfrom').onchange=()=>{S.rfrom=$('rfrom').value||S.rfrom;renderReports()};$('rto').onchange=()=>{S.rto=$('rto').value||S.rto;renderReports()};
+$('rgrace').onchange=()=>{S.grace=Math.max(0,+$('rgrace').value||0);renderReports()};
+const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+$('rcsv').onclick=async()=>{
+  if(!S.owner)return;if(!dl){toast('Downloads are not available in this view');return}
+  const R=reportData(),L=[['Late arrivals at Nashua'],['Date','Order','From','Carrier','Appointment date','Appointment','Arrived','Minutes late (negative = early)','Result','Arrival from','Note']];
+  R.late.forEach(r=>L.push([r.d,orderNo(r.l),r.l.from,r.l.carrier||'',r.a?.date||'',r.a?.time||'',hm(r.st.arr),r.m??'',r.res,r.st.arr_src==='received'?'Mark received click':r.st.arr_src==='manual'?'Corrected by hand':'Truck arrived click',r.st.note||'']));
+  L.push([],['Late trucks (red flags, more than '+LATE+' min late)'],['Date','Order','From','Carrier','Appointment','Arrived','Minutes late','Flag','Removed by','Removed on']);
+  R.late.filter(r=>r.m!=null&&r.m>LATE).forEach(r=>{const c=S.lateclear[r.l.id];L.push([r.d,orderNo(r.l),r.l.from,r.l.carrier||'',r.a.time,hm(r.st.arr),r.m,c?'Removed':'Open',c?who(c.by):'',c?c.at.slice(0,10):''])});
+  L.push([],['Receiving time at Nashua'],['Date','Order','From','Carrier','Arrived','Received','Receiving minutes','Received by']);
+  R.recv.forEach(r=>L.push([r.d,orderNo(r.l),r.l.from,r.l.carrier||'',hm(r.st.arr),hm(r.st.at),r.m,who(r.st.by)]));
+  try{await dl.save({filename:`Nashua-reports-${S.rfrom}-to-${S.rto}.csv`,data:new Blob(['\ufeff'+L.map(r=>r.map(csvq).join(',')).join('\r\n')],{type:'text/csv'})});toast('Saved. It opens in Excel.')}catch(e){toast(e&&e.code==='declined'?'Not saved':'Downloads are not available here')}
+};
+$('rprint').onclick=async()=>{
+  if(!S.owner)return;if(!dl){toast('Printing is not available in this view');return}
+  const doc=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nashua reports</title><style>body{font:12px Arial,sans-serif;color:#000;margin:24px}h1{font-size:18px}h2{font-size:16px;margin:22px 0 4px}h3{font-size:13px;margin:12px 0 4px}table{border-collapse:collapse;width:100%;margin-bottom:6px}td,th{border:1px solid #888;padding:4px;text-align:left}.late{color:#A8452C;font-weight:700}.note{color:#444}</style></head><body><h1>Greenhouse Nashua: ${esc(nice(S.rfrom))} – ${esc(nice(S.rto))}</h1>${reportHTML(reportData())}<script>window.onload=()=>window.print()<\/script></body></html>`;
+  try{await dl.save({filename:`Nashua-reports-${S.rfrom}-to-${S.rto}.html`,data:new Blob([doc],{type:'text/html'})});toast('Saved. Open it to print.')}catch(e){toast(e&&e.code==='declined'?'Not saved':'Printing is not available here')}
+};
+
+/* ---------- saving completion ---------- */
+let pending=null;
+function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',3200)}
+async function saveStatus(id,patch){
+  if(!db){toast('Sign in to Claude to save');return false}
+  const cur=S.status[id]||{};
+  const next={...cur,...patch};
+  S.status[id]=next;render();
+  try{await db.doc('status/'+id).set(next);return true}catch(e){S.status[id]=cur;render();toast('Could not save. Ask Vivek for Contributor access.');return false}
+}
+document.addEventListener('change',async e=>{
+  const i=e.target.closest('input[data-nappt]');if(!i)return;
+  if(!guard()){build();return}
+  const id=i.dataset.nappt,raw=S.raw.find(x=>x.id===id);if(!raw||!db)return;
+  let v=i.value.trim().replace('.',':');if(/^\d{3,4}$/.test(v))v=v.padStart(4,'0').replace(/(\d\d)(\d\d)/,'$1:$2');if(/^\d:\d\d$/.test(v))v='0'+v;
+  if(v&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)){toast('Use the 24-hour clock, e.g. 14:30');i.focus();return}
+  const cur={...(S.edits[id]||{})};delete cur.by;delete cur.at;delete cur.order;
+  if(v){const pk=plus2(raw.pickup_date,raw.pickup_time);cur.nashua_appt=v;cur.nashua_date=pk?pk.date:raw.pickup_date}else{delete cur.nashua_appt;delete cur.nashua_date}
+  try{
+    if(!Object.keys(cur).length)await db.doc('edits/'+id).delete();
+    else await db.doc('edits/'+id).set({...cur,by:S.me,at:new Date().toISOString(),order:orderNo(raw)});
+    toast(v?'Nashua appointment set to '+v:'Back to pickup + 2 h');
+  }catch(err){toast('Could not save. Ask Vivek for edit access.')}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if((b.dataset.done||b.dataset.undo||b.dataset.edit||b.dataset.arr)&&!guard())return;
+  if(b.dataset.arr){const l=S.loads.find(x=>x.id===b.dataset.arr);saveStatus(b.dataset.arr,{arr:new Date().toISOString(),arr_by:S.me,arr_appt:l?apptSnap(l):null}).then(ok=>ok&&toast('Arrival time saved'));return}
+  if(b.dataset.done){pending=b.dataset.done;$('dlgt').textContent='Mark '+b.dataset.verb;const l=S.loads.find(x=>x.id===pending);$('dlgs').textContent=l?[...(l.tr||[]),...(l.ghpo||[]),...(l.ghso||[])].join(', ')+' · '+l.from+' → '+l.to:'';$('dlgn').value='';$('dlg').classList.add('on');$('dlgn').focus();}
+  else if(b.dataset.edit){openEdit(b.dataset.edit)}
+  else if(b.dataset.del){openDel(b.dataset.del)}
+  else if(b.dataset.restore){const id=b.dataset.restore;db.doc('deleted/'+id).delete().then(()=>toast('Restored'),()=>toast('Only the owner can restore orders'))}
+  else if(b.dataset.undo){saveStatus(b.dataset.undo,{done:false,note:''})}
+  else if(b.dataset.day){S.from=S.to=b.dataset.day;$('mfrom').value=$('mto').value=S.from;S.mode='list';saveF();render();window.scrollTo(0,0)}
+  else if(b.dataset.print){const id=b.dataset.print;const all=todayRows(S.day,S.tq);const it=[...all.in,...all.out].find(r=>r[0].id===id);if(it)printList([it],S.day)}
+});
+$('dlgok').onclick=async()=>{const id=pending;$('dlg').classList.remove('on');if(!id)return;const now=new Date().toISOString(),l=S.loads.find(x=>x.id===id),st=S.status[id]||{};
+  const p={done:true,by:S.me,at:now,note:$('dlgn').value.trim()};
+  if(l&&l.to_site==='nashua'&&!st.arr)Object.assign(p,{arr:now,arr_by:S.me,arr_src:'received',arr_appt:apptSnap(l)});
+  if(await saveStatus(id,p))toast('Saved')};
+$('dlgx').onclick=()=>$('dlg').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')['dlg','edlg','xdlg','rdlg'].forEach(i=>$(i).classList.remove('on'))});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if((t.dataset.fu||t.dataset.chk||t.dataset.lot)&&!guard()){render();return}
+  if(t.dataset.chk){const [id,i]=t.dataset.chk.split('|');const c={...(S.status[id]?.checks||{})};c[i]=t.checked;saveStatus(id,{checks:c})}
+  if(t.dataset.fu){const id=t.dataset.fu;saveStatus(id,t.checked?{fu:true,fu_by:S.me,fu_at:new Date().toISOString()}:{fu:false,fu_by:'',fu_at:''}).then(ok=>{if(ok)toast(t.checked?'Marked followed up':'Follow-up cleared')})}
+  if(t.dataset.lot){const [id,i]=t.dataset.lot.split('|');const c={...(S.status[id]?.lots||{})};c[i]=t.value.trim();saveStatus(id,{lots:c})}
+});
+$('prev').onclick=()=>{S.day=add(S.day,-1);render()};
+$('next').onclick=()=>{S.day=add(S.day,1);render()};
+$('gotoday').onclick=()=>{S.day=TODAY;render()};
+$('printday').onclick=()=>{const r=todayRows(S.day,S.tq);printList([...r.in,...r.out],S.day)};
+const saveF=()=>{try{localStorage.setItem('whl-f',JSON.stringify({loc:S.loc,dir:S.dir,mode:S.mode}))}catch(e){}};
+document.querySelectorAll('[data-loc]').forEach(b=>b.onclick=()=>{S.loc=b.dataset.loc;saveF();render()});
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{S.dir=b.dataset.dir;saveF();render()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;saveF();render()});
+$('tq').oninput=e=>{S.tq=e.target.value;render()};
+$('mfrom').value=S.from;$('mto').value=S.to;
+$('mfrom').onchange=e=>{S.from=e.target.value||'2026-11-23';render()};
+$('mto').onchange=e=>{S.to=e.target.value||add(TODAY,30);render()};
+/* ‹ › move the From–To window back or forward by its own length (one day at a time when From = To) */
+const shiftDates=dir=>{const n=Math.max(1,Math.round((new Date(S.to)-new Date(S.from))/864e5)+1);S.from=add(S.from,dir*n);S.to=add(S.to,dir*n);$('mfrom').value=S.from;$('mto').value=S.to;render()};
+$('mprev').onclick=()=>shiftDates(-1);$('mnext').onclick=()=>shiftDates(1);
+$('mtoday').onclick=()=>{S.from=S.to=TODAY;$('mfrom').value=$('mto').value=TODAY;render()};
+$('mq').oninput=e=>{S.q=e.target.value;render()};
+document.querySelectorAll('[data-dshow]').forEach(b=>b.onclick=()=>{S.dshow=b.dataset.dshow;render()});
+document.querySelectorAll('[data-dloc]').forEach(b=>b.onclick=()=>{S.dloc=b.dataset.dloc;render()});
+$('dq').oninput=e=>{S.dq=e.target.value;render()};
+$('dfrom').onchange=e=>{S.dfrom=e.target.value||add(TODAY,-2);render()};
+$('dto').onchange=e=>{S.dto=e.target.value||add(TODAY,7);render()};
+const shiftDue=k=>{const n=Math.max(1,Math.round((new Date(S.dto)-new Date(S.dfrom))/864e5)+1);S.dfrom=add(S.dfrom,k*n);S.dto=add(S.dto,k*n);render()};
+$('dprev').onclick=()=>shiftDue(-1);$('dnext').onclick=()=>shiftDue(1);
+$('dtoday').onclick=()=>{S.dfrom=add(TODAY,-2);S.dto=add(TODAY,7);render()};
+
+/* ---------- data ---------- */
+async function names(){
+  if(!user)return;const ids=[...new Set(Object.values(S.status).flatMap(s=>[s.by,s.fu_by]).concat(Object.values(S.edits).map(e=>e.by),Object.values(S.deleted).map(e=>e.by)).filter(Boolean))].filter(i=>!S.names[i]);
+  if(!ids.length)return;try{const ps=await user.profiles(ids);ids.forEach(i=>S.names[i]=ps[i]?.name||'Someone');render()}catch(e){}
+}
+/* the trucks live in data/loads.json beside this page (one record per line); the hourly refresh republishes it */
+async function loadTrucks(){
+  try{const r=await fetch('data/loads.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;S.raw=await r.json();build()}
+  catch(e){$('fresh').textContent='Could not load the truck list'}
+}
+let unsubs=[];
+function subscribe(){
+  unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];
+  const timer=setTimeout(()=>{if(!S.meta.last_refresh)$('fresh').textContent='Still loading… check your connection'},10000);
+  loadTrucks().then(()=>clearTimeout(timer));
+  unsubs.push(db.doc('meta/sync').onSnapshot(s=>{const was=S.meta.last_refresh;S.meta=s.exists?s.data():{};if(was&&was!==S.meta.last_refresh)loadTrucks();render()},()=>{}));
+  unsubs.push(db.collection('edits').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.edits=o;build();names()},()=>{}));
+  unsubs.push(db.collection('lateclear').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.lateclear=o;render()},()=>{}));
+  unsubs.push(db.collection('deleted').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.deleted=o;build();names()},()=>{}));
+  Promise.resolve().then(()=>user?.isOwner?user.isOwner():false).catch(()=>false).then(o=>o||db.doc('admin/owner').get().then(s=>!!(s&&s.exists))).then(o=>{S.owner=!!o;applyRights();render()},()=>{S.owner=false;applyRights()});
+  unsubs.push(db.doc('lists/carriers').onSnapshot(s=>{S.carriers=(s.exists&&s.data().names)||[]},()=>{}));
+  unsubs.push(db.doc('access/editors').onSnapshot(s=>{S.editors=(s.exists&&s.data().people)||{};applyRights();render();if($('rdlg').classList.contains('on'))renderRights()},()=>{}));
+  unsubs.push(db.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.status=o;render();names()},()=>{}));
+}
+$('reload').onclick=()=>{if(db)subscribe();else loadTrucks();const t=S.meta?.last_refresh;toast(t?`Reloaded. The emails were last read ${ago(t)}.`:'Reloaded')};
+setInterval(()=>{renderHeader();if(view()==='refresh')renderRefresh()},60000);
+route();
+(async()=>{
+  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  [db,user,dl]=await Promise.all([use('db'),use('user'),use('downloads')]);
+  if(!dl)$('printday').hidden=true;
+  if(user){try{S.me=await user.id()}catch(e){}}
+  applyRights();
+  if(!db){loadTrucks();$('fresh').textContent='Sign in to mark trucks done';return}
+  subscribe();
+})();
+}
+</script>
+</body>
+</html>

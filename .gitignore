@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials*.json
+
+# refresh working files (email extracts, downloads) stay out of git
+pipeline/state/
+pipeline/run*/
+runs/
+*.xlsx
+*.pdf
+
+# python / tooling
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.vercel/
+.DS_Store
